@@ -10,10 +10,10 @@ import { recommend, resolveStatuses, summarize, transitionProgress } from "./pro
 import { decodeSave, encodeSave, NOTE_LIMIT } from "./saves";
 
 describe("科技内容与依赖", () => {
-  it("包含七大时代与 84 项完整科技、无环依赖和无重叠节点", () => {
-    expect(eras.map(({ id }) => techNodes.filter(({ era }) => era === id).length)).toEqual([6, 34, 7, 8, 10, 8, 11]);
-    expect(orderedNodes).toHaveLength(84);
-    expect(layout.size).toBe(84);
+  it("包含七大时代与 145 项完整科技、无环依赖和无重叠节点", () => {
+    expect(eras.map(({ id }) => techNodes.filter(({ era }) => era === id).length)).toEqual([19, 34, 16, 18, 20, 18, 20]);
+    expect(orderedNodes).toHaveLength(145);
+    expect(layout.size).toBe(145);
     const order = orderedNodes.map((node) => node.id);
     for (const edge of techEdges) expect(order.indexOf(edge.source)).toBeLessThan(order.indexOf(edge.target));
     for (const [i, node] of techNodes.entries()) {
@@ -75,6 +75,28 @@ describe("科技研究", () => {
     expect(statuses.get("mysql-explain")).toBe("available");
     expect(statuses.get("mysql-replication")).toBe("locked");
     expect(data.progress["mysql-buffer-pool"]).toBeUndefined();
+  });
+
+  it("其它时代的面试进阶节点根据原有知识开放，继续读取既有记录", () => {
+    const previous = {
+      ...initialLearningData(),
+      progress: {
+        ...seed, collections: "understood", jvm: "understood", threads: "understood",
+        redis: "understood", "spring-boot": "understood", docker: "understood", "llm-api": "understood",
+      } satisfies Progress,
+      notes: { threads: "已有并发笔记", redis: "已有 Redis 笔记" },
+      completedTasks: { collections: [0], docker: [0] },
+    };
+    const current = decodeSave(encodeSave(previous));
+    expect(current).toEqual(previous);
+    const statuses = resolveStatuses(current.progress);
+    for (const id of [
+      "java-hashmap", "concurrency-virtual-threads", "redis-cluster",
+      "spring-bean-lifecycle", "kubernetes", "llm-tool-calls", "algorithms-trees-graphs",
+    ]) expect(statuses.get(id)).toBe("available");
+    expect(statuses.get("jvm-troubleshooting")).toBe("locked");
+    expect(statuses.get("agent-durable-execution")).toBe("locked");
+    expect(current.progress["llm-tool-calls"]).toBeUndefined();
   });
 
   it("未理解时继续锁定，理解后即可解锁后续科技", () => {
