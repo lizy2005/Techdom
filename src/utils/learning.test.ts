@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { initialLearningData } from "../data/initial-progress";
 import { orderedNodes, techEdges } from "../data/tech-edges";
 import { techById, techNodes } from "../data/tech-nodes";
-import { layout, CARD_HEIGHT, CARD_WIDTH } from "../components/tech-tree/layout";
+import { layout, eraLayout, CARD_HEIGHT, CARD_WIDTH, ROW_STEP } from "../components/tech-tree/layout";
 import { eras } from "../types/tech";
 import type { Progress } from "../types/tech";
 import { topologicalOrder } from "./graph";
@@ -10,10 +10,10 @@ import { recommend, resolveStatuses, summarize, transitionProgress } from "./pro
 import { decodeSave, encodeSave, NOTE_LIMIT } from "./saves";
 
 describe("科技内容与依赖", () => {
-  it("包含七大时代与 59 项完整科技、无环依赖和无重叠节点", () => {
-    expect(eras.map(({ id }) => techNodes.filter(({ era }) => era === id).length)).toEqual([6, 9, 7, 8, 10, 8, 11]);
-    expect(orderedNodes).toHaveLength(59);
-    expect(layout.size).toBe(59);
+  it("包含七大时代与 84 项完整科技、无环依赖和无重叠节点", () => {
+    expect(eras.map(({ id }) => techNodes.filter(({ era }) => era === id).length)).toEqual([6, 34, 7, 8, 10, 8, 11]);
+    expect(orderedNodes).toHaveLength(84);
+    expect(layout.size).toBe(84);
     const order = orderedNodes.map((node) => node.id);
     for (const edge of techEdges) expect(order.indexOf(edge.source)).toBeLessThan(order.indexOf(edge.target));
     for (const [i, node] of techNodes.entries()) {
@@ -27,6 +27,16 @@ describe("科技内容与依赖", () => {
         expect(Math.abs(point.x - second.x) >= CARD_WIDTH || Math.abs(point.y - second.y) >= CARD_HEIGHT).toBe(true);
       }
     }
+  });
+
+  it("扩展数据库时代宽度，每列最多六项，后续时代继续横向排列", () => {
+    const storageMap = eraLayout.get("database")!;
+    const concurrencyMap = eraLayout.get("concurrency")!;
+    const databasePoints = [...layout.values()].filter((point) => point.era === "database");
+    expect(new Set(databasePoints.map(({ column }) => column)).size).toBe(6);
+    expect(Math.max(...databasePoints.map(({ y }) => y)) - Math.min(...databasePoints.map(({ y }) => y))).toBe(5 * ROW_STEP);
+    expect(databasePoints.every(({ x }) => x >= storageMap.x && x + CARD_WIDTH <= concurrencyMap.x)).toBe(true);
+    expect(concurrencyMap.x).toBe(storageMap.x + storageMap.width);
   });
 
   const first = techById.get("java-language")!;
@@ -53,6 +63,18 @@ describe("科技研究", () => {
     expect(statuses.get("spring-boot")).toBe("locked");
     expect(statuses.get("rabbit-confirm")).toBe("locked");
     for (const id of ["java-language", "mysql", "git", "redis", "rabbitmq", "fastapi"]) expect(statuses.get(id)).toBe("available");
+  });
+
+  it("保留旧数据库存档，新课题按知识依赖解锁", () => {
+    const previous = { ...initialLearningData(), progress: seed, notes: { mysql: "已有笔记" }, completedTasks: { "b-tree": [0] } };
+    const data = decodeSave(encodeSave(previous));
+    expect(data).toEqual(previous);
+    const statuses = resolveStatuses(data.progress);
+    expect(statuses.get("mysql-buffer-pool")).toBe("available");
+    expect(statuses.get("mysql-dirty-pages")).toBe("locked");
+    expect(statuses.get("mysql-explain")).toBe("available");
+    expect(statuses.get("mysql-replication")).toBe("locked");
+    expect(data.progress["mysql-buffer-pool"]).toBeUndefined();
   });
 
   it("未理解时继续锁定，理解后即可解锁后续科技", () => {
@@ -84,7 +106,7 @@ describe("科技研究", () => {
     expect(after.completed).toBe(before.completed);
     expect(after.understood).toBe(before.understood + 1);
     expect(after.mastered).toBe(before.mastered - 1);
-    expect(after.percent).toBe(Math.round(after.completed / 59 * 100));
+    expect(after.percent).toBe(Math.round(after.completed / after.total * 100));
     expect(after.total).toBe(after.locked + after.available + after.researching + after.understood + after.mastered);
   });
 });

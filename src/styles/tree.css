@@ -48,7 +48,7 @@
 .map .react-flow__handle { width: 4px; height: 4px; border: 0; opacity: 0; pointer-events: none; }
 .map .react-flow__node { font: inherit; }
 .map .react-flow__pane { touch-action: pan-x pan-y; }
-.map-era { position: absolute; display: flex; align-items: center; gap: 10px; width: 477px; top: 26px; color: #29484a; font-family: var(--heading-font); font-size: 23px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.map-era { position: absolute; display: flex; align-items: center; gap: 10px; top: 26px; color: #29484a; font-family: var(--heading-font); font-size: 23px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .map-era::after { content: ""; position: absolute; height: 636px; right: -31px; top: 15px; border-right: 1px dashed #9e907044; }
 .map-era-roman { min-width: 35px; height: 32px; display: inline-grid; place-items: center; padding: 0 5px; color: #805f34; background: #e7d9b999; border: 1px solid #ba9e636e; border-radius: 4px; font-size: 18px; }
 .map-era-rule { height: 1px; flex: 1; margin-left: 4px; background: linear-gradient(90deg, #a58f6073, #a58f6024); }
@@ -81,7 +81,7 @@
 
 .map .tech-minimap { margin: 0; bottom: 15px; right: 15px; border: 1px solid #cbbd9e; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 7px #39423720; z-index: 4; }
 .tech-minimap svg { display: block; cursor: pointer; width: 156px; height: 85px; }
-.minimap-caption { position: absolute; z-index: 5; bottom: 105px; right: 16px; color: #586d66; font-size: 11px; }
+.minimap-caption { position: absolute; z-index: 5; bottom: 105px; right: 16px; padding: 1px 4px; border-radius: 3px; color: #586d66; background: #f6f0e3; font-size: 11px; }
 .map-empty { z-index: 2; position: absolute; inset: 15px; display: grid; place-content: center; justify-items: center; align-content: center; gap: 12px; color: #4f6c68; text-align: center; }
 .map-footer { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 16px; color: #657570; background: #f6f1e5; border-top: 1px solid #d9d0be; font-size: 11px; }
 .map-footer > span:last-child { margin-left: auto; }

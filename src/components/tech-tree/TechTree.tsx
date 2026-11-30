@@ -9,7 +9,7 @@ import { techEdges } from "../../data/tech-edges";
 import type { StatusMap } from "../../utils/progress";
 import { DependencyEdge } from "./DependencyEdge";
 import type { Dependency } from "./DependencyEdge";
-import { CARD_HEIGHT, CARD_WIDTH, ERA_WIDTH, layout, ROW_STEP } from "./layout";
+import { CARD_HEIGHT, CARD_WIDTH, eraLayout, layout, mapCardBottom, MAP_INSET, ROW_STEP } from "./layout";
 import { TechCard } from "./TechCard";
 import type { TechFlowNode } from "./TechCard";
 
@@ -62,15 +62,18 @@ export function TechTree({ visible, statuses, selected, celebrating, focus, filt
       ...edge, type: "dependency",
       sourceHandle: directVertical ? "bottom" : "outgoing",
       targetHandle: sameColumn ? "top" : "incoming",
-      data: { route, track: crossEra ? 671 + index % 8 * 9 : sameColumn ? index : 625 + index % 5 * 8 },
+      data: { route, track: sameColumn ? index : mapCardBottom + 16 + (crossEra ? 64 + index % 9 * 8 : index % 8 * 7) },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 12, height: 12 },
       style: { stroke: color, strokeWidth: linked ? 1.9 : 1.35, opacity: linked ? 0.9 : crossEra ? 0.36 : 0.67 },
     }];
   }), [visibleIds, selected, statuses]);
 
-  const firstEra = Math.min(...nodes.map(({ position }) => Math.floor(position.x / ERA_WIDTH)));
-  const origin = nodes.length ? firstEra * ERA_WIDTH : 0;
-  const canvasWidth = Math.max(0, ...nodes.map(({ position }) => (Math.floor(position.x / ERA_WIDTH) + 1) * ERA_WIDTH - origin));
+  const visibleEras = eras.filter((era) => visible.some((node) => node.era === era.id));
+  const firstEra = visibleEras[0];
+  const lastEra = visibleEras.at(-1);
+  const origin = firstEra ? eraLayout.get(firstEra.id)!.x : 0;
+  const end = lastEra ? eraLayout.get(lastEra.id)! : { x: 0, width: 0 };
+  const canvasWidth = end.x + end.width - origin;
   const canvasHeight = Math.max(0, ...nodes.map(({ position }) => position.y + CARD_HEIGHT + 24),
     ...edges.map(({ data, targetHandle }) => data?.route === "wrap" && targetHandle !== "top" ? data.track + 22 : 0));
 
@@ -116,7 +119,7 @@ export function TechTree({ visible, statuses, selected, celebrating, focus, filt
     if (lastFilter.current === filterKey) return;
     lastFilter.current = filterKey;
     const firstX = Math.min(...nodes.map(({ position }) => position.x));
-    area.scrollTo({ left: nodes.length ? firstX - origin - 26 : 0, top: 0, behavior: "instant" });
+    area.scrollTo({ left: nodes.length ? firstX - origin - MAP_INSET : 0, top: 0, behavior: "instant" });
   }, [viewportReady, focus, filterKey, nodes, origin]);
 
   return (
@@ -133,13 +136,14 @@ export function TechTree({ visible, statuses, selected, celebrating, focus, filt
               preventScrolling={false} autoPanOnNodeFocus={false}
               proOptions={{ hideAttribution: true }} aria-label="科技与依赖关系">
               <ViewportPortal>
-                {eras.map((era, index) => visible.some((node) => node.era === era.id) && (
-                  <div className="map-era" key={era.id} style={{ left: index * ERA_WIDTH + 26 }}>
+                {visibleEras.map((era) => {
+                  const { x, width } = eraLayout.get(era.id)!;
+                  return <div className="map-era" key={era.id} style={{ left: x + MAP_INSET, width: width - MAP_INSET * 3 }}>
                     <span className="map-era-roman">{era.roman}</span>
                     <span>{era.title}</span>
                     <span className="map-era-rule" />
-                  </div>
-                ))}
+                  </div>;
+                })}
               </ViewportPortal>
               <div className="minimap-caption">科技地图</div>
               <MiniMap<TechFlowNode> ariaLabel="科技地图" nodeColor={(node) => mapColors[node.data.status]} nodeBorderRadius={7}
