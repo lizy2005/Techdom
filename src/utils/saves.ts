@@ -1,9 +1,13 @@
 import { techById } from "../data/tech-nodes";
 import type { LearningData } from "../types/tech";
+import type { LearningSave } from "../types/save";
+import { initialAdventureData } from "../types/adventure";
+import { initialLearningData } from "../data/initial-progress";
+import { decodeAdventure } from "./adventure-save";
 import { resolveStatuses } from "./progress";
 
 export const SAVE_KEY = "penguin-civilization.learning";
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const NOTE_LIMIT = 10_000;
 export const SAVE_SIZE_LIMIT = 2 * 1024 * 1024;
 
@@ -17,11 +21,15 @@ function knownTech(id: string) {
   return node;
 }
 
-export function encodeSave(data: LearningData) {
-  return JSON.stringify({ version: SAVE_VERSION, ...data }, null, 2);
+export function initialSaveData(): LearningSave {
+  return { ...initialLearningData(), adventure: initialAdventureData() };
 }
 
-export function decodeSave(raw: string): LearningData {
+export function encodeSave(data: LearningData & Partial<Pick<LearningSave, "adventure">>) {
+  return JSON.stringify({ ...data, adventure: data.adventure ?? initialAdventureData(), version: SAVE_VERSION }, null, 2);
+}
+
+export function decodeSave(raw: string): LearningSave {
   if (raw.length > SAVE_SIZE_LIMIT) throw new Error("存档文件超过 2 MB。");
   let value: unknown;
   try {
@@ -29,13 +37,13 @@ export function decodeSave(raw: string): LearningData {
   } catch {
     throw new Error("文件不是有效的 JSON。");
   }
-  if (!record(value) || value.version !== SAVE_VERSION) throw new Error("此存档版本无法读取。");
+  if (!record(value) || (value.version !== 1 && value.version !== SAVE_VERSION)) throw new Error("此存档版本无法读取。");
   const { progress, notes, completedTasks } = value;
   if (!record(progress) || !record(notes) || !record(completedTasks)) {
     throw new Error("存档缺少进度、笔记或实践记录。");
   }
 
-  const data: LearningData = { progress: {}, notes: {}, completedTasks: {} };
+  const data = initialSaveData();
   for (const [id, state] of Object.entries(progress)) {
     const node = knownTech(id);
     if (state !== "researching" && state !== "understood" && state !== "mastered") {
@@ -61,5 +69,7 @@ export function decodeSave(raw: string): LearningData {
     }
     data.completedTasks[id] = tasks;
   }
+  if (value.version === SAVE_VERSION) data.adventure = decodeAdventure(value.adventure);
+  else if (value.adventure !== undefined) throw new Error("旧版存档不能包含算法进度，请使用版本 2。");
   return data;
 }

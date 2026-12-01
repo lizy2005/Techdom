@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialLearningData } from "../data/initial-progress";
-import { decodeSave, encodeSave, SAVE_KEY } from "../utils/saves";
+import { decodeSave, encodeSave, initialSaveData, SAVE_KEY } from "../utils/saves";
 
 function storageWith(raw?: string) {
   const values = new Map(raw ? [[SAVE_KEY, raw]] : []);
@@ -19,7 +19,7 @@ describe("Zustand 学习存档", () => {
     const storage = storageWith();
     vi.stubGlobal("localStorage", storage);
     const { useTechStore } = await import("./tech-store");
-    expect(useTechStore.getState().data).toEqual(initialLearningData());
+    expect(useTechStore.getState().data).toEqual(initialSaveData());
     expect(storage.getItem(SAVE_KEY)).toBeNull();
   });
   it("刷新后加载状态、笔记和实践记录，错误导入时保留原数据", async () => {
@@ -63,12 +63,12 @@ describe("Zustand 学习存档", () => {
     expect(useTechStore.getState().storageIssue).toContain("空白进度");
     expect(storage.getItem(SAVE_KEY)).toBe("broken-json");
     useTechStore.getState().reset();
-    expect(decodeSave(storage.getItem(SAVE_KEY)!)).toEqual({ progress: {}, notes: {}, completedTasks: {} });
+    expect(decodeSave(storage.getItem(SAVE_KEY)!)).toEqual(initialSaveData());
     expect(useTechStore.getState().storageIssue).toBe("");
     useTechStore.getState().importSave(savedProgress);
     expect(useTechStore.getState().data.progress.mvcc).toBe("researching");
     useTechStore.getState().reset();
-    expect(useTechStore.getState().data).toEqual(initialLearningData());
+    expect(useTechStore.getState().data).toEqual(initialSaveData());
   });
 
   it("本地写入受限时保留本次数据并提示", async () => {

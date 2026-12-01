@@ -3,6 +3,7 @@
 @import "@xyflow/react/dist/style.css";
 @import "./tree.css";
 @import "./panels.css";
+@import "./adventure.css";
 
 :root {
   font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;

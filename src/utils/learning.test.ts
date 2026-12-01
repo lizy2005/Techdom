@@ -8,6 +8,7 @@ import type { Progress } from "../types/tech";
 import { topologicalOrder } from "./graph";
 import { recommend, resolveStatuses, summarize, transitionProgress } from "./progress";
 import { decodeSave, encodeSave, NOTE_LIMIT } from "./saves";
+import { initialAdventureData } from "../types/adventure";
 
 describe("科技内容与依赖", () => {
   it("包含七大时代与 145 项完整科技、无环依赖和无重叠节点", () => {
@@ -68,7 +69,7 @@ describe("科技研究", () => {
   it("保留旧数据库存档，新课题按知识依赖解锁", () => {
     const previous = { ...initialLearningData(), progress: seed, notes: { mysql: "已有笔记" }, completedTasks: { "b-tree": [0] } };
     const data = decodeSave(encodeSave(previous));
-    expect(data).toEqual(previous);
+    expect(data).toEqual({ ...previous, adventure: initialAdventureData() });
     const statuses = resolveStatuses(data.progress);
     expect(statuses.get("mysql-buffer-pool")).toBe("available");
     expect(statuses.get("mysql-dirty-pages")).toBe("locked");
@@ -88,7 +89,7 @@ describe("科技研究", () => {
       completedTasks: { collections: [0], docker: [0] },
     };
     const current = decodeSave(encodeSave(previous));
-    expect(current).toEqual(previous);
+    expect(current).toEqual({ ...previous, adventure: initialAdventureData() });
     const statuses = resolveStatuses(current.progress);
     for (const id of [
       "java-hashmap", "concurrency-virtual-threads", "redis-cluster",
@@ -139,12 +140,12 @@ describe("JSON 存档版本与校验", () => {
 
   it("保留进度、中文笔记和挑战勾选并可往返", () => {
     const data = { ...seed, notes: { mvcc: "复习快照读" }, completedTasks: { mvcc: [0] } };
-    expect(decodeSave(encodeSave(data))).toEqual(data);
+    expect(decodeSave(encodeSave(data))).toEqual({ ...data, adventure: initialAdventureData() });
   });
 
   it.each([
     ["无法解析", "{-", "有效的 JSON"],
-    ["未知版本", save({ version: 2 }), "存档版本"],
+    ["未知版本", save({ version: 3 }), "存档版本"],
     ["缺少字段", JSON.stringify({ version: 1 }), "存档缺少"],
     ["未知科技", save({ progress: { fake: "researching" } }), "未知科技"],
     ["状态非法", save({ progress: { mysql: "locked" } }), "研究状态"],

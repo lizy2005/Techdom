@@ -1,9 +1,13 @@
 import { create } from "zustand";
-import { initialLearningData } from "../data/initial-progress";
 import { techById } from "../data/tech-nodes";
-import type { EditableStatus, LearningData } from "../types/tech";
+import type { EditableStatus } from "../types/tech";
+import type { LearningSave } from "../types/save";
+import type { BattleEntry } from "../types/adventure";
+import { initialAdventureData } from "../types/adventure";
+import { initialLearningData } from "../data/initial-progress";
+import { recordAttempt, reviewBoss } from "../utils/adventure";
 import { recommend, resolveStatuses, transitionProgress } from "../utils/progress";
-import { decodeSave, encodeSave, NOTE_LIMIT, SAVE_KEY } from "../utils/saves";
+import { decodeSave, encodeSave, initialSaveData, NOTE_LIMIT, SAVE_KEY } from "../utils/saves";
 
 export interface ResearchEvent {
   id: string;
@@ -13,14 +17,16 @@ export interface ResearchEvent {
 }
 
 interface TechStore {
-  data: LearningData;
+  data: LearningSave;
   storageIssue: string;
   researchEvent: ResearchEvent | null;
   setStatus: (id: string, state: EditableStatus, allowRelock?: boolean) => boolean;
   setNote: (id: string, value: string) => void;
   toggleTask: (id: string, index: number) => void;
   importSave: (raw: string) => void;
-  reset: () => void;
+  reset: (scope?: "all" | "tech" | "adventure") => void;
+  recordBattle: (problemId: number, entry: BattleEntry) => void;
+  setBossReview: (problemId: number, approved: boolean) => void;
   dismissEvent: () => void;
 }
 
@@ -29,12 +35,12 @@ function load() {
   try {
     raw = localStorage.getItem(SAVE_KEY);
   } catch {
-    return { data: initialLearningData(), storageIssue: "无法读取本地存档。可以从学习存档导出进度。" };
+    return { data: initialSaveData(), storageIssue: "无法读取本地存档。可以从学习存档导出进度。" };
   }
   try {
-    return { data: raw === null ? initialLearningData() : decodeSave(raw), storageIssue: "" };
+    return { data: raw === null ? initialSaveData() : decodeSave(raw), storageIssue: "" };
   } catch {
-    return { data: initialLearningData(), storageIssue: "本地存档无法读取，已载入空白进度。" };
+    return { data: initialSaveData(), storageIssue: "本地存档无法读取，已载入空白进度。" };
   }
 }
 
@@ -72,10 +78,19 @@ export const useTechStore = create<TechStore>((set, get) => ({
     set({ data: { ...data, completedTasks } });
   },
   importSave: (raw) => set({ data: decodeSave(raw), researchEvent: null }),
-  reset: () => set({
-    data: initialLearningData(),
+  reset: (scope = "all") => set(({ data }) => ({
+    data: scope === "tech" ? { ...initialLearningData(), adventure: data.adventure }
+      : scope === "adventure" ? { ...data, adventure: initialAdventureData() } : initialSaveData(),
     researchEvent: null,
-  }),
+  })),
+  recordBattle: (problemId, entry) => set(({ data }) => ({
+    data: { ...data, adventure: recordAttempt(data.adventure, problemId, {
+      ...entry, id: crypto.randomUUID(), recordedAt: new Date().toISOString(),
+    }) },
+  })),
+  setBossReview: (problemId, approved) => set(({ data }) => ({
+    data: { ...data, adventure: reviewBoss(data.adventure, problemId, approved) },
+  })),
   dismissEvent: () => set({ researchEvent: null }),
 }));
 

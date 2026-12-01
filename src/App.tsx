@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
-import { Bird, ChartNoAxesColumnIncreasing, FolderOpen, Map } from "lucide-react";
+import { Bird, ChartNoAxesColumnIncreasing, FolderOpen, Map, Swords } from "lucide-react";
+import { AlgorithmAdventure } from "./components/adventure/AlgorithmAdventure";
+import { chapters } from "./data/adventure/chapters";
+import { problems } from "./data/adventure/problems";
+import { isAccepted, latestAttempt, resolveChapters } from "./utils/adventure";
 import { Dashboard, ProgressBar } from "./components/dashboard/Dashboard";
 import { TechDetail } from "./components/tech-detail/TechDetail";
 import { EraSidebar } from "./components/tech-tree/EraSidebar";
@@ -14,7 +18,7 @@ import { useTechStore } from "./store/tech-store";
 import { eras } from "./types/tech";
 import { resolveStatuses, summarize } from "./utils/progress";
 
-type View = "tree" | "dashboard";
+type View = "tree" | "dashboard" | "adventure";
 
 export default function App() {
   const [view, setView] = useState<View>("tree");
@@ -24,6 +28,12 @@ export default function App() {
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const [showSave, setShowSave] = useState(false);
   const progress = useTechStore((state) => state.data.progress);
+  const adventure = useTechStore((state) => state.data.adventure);
+  const adventureTotals = useMemo(() => ({
+    completed: [...resolveChapters(adventure).values()].filter(({ status }) => status === "completed").length,
+    accepted: problems.filter(({ id }) => isAccepted(latestAttempt(adventure, id))).length,
+    independent: problems.filter(({ id }) => latestAttempt(adventure, id)?.status === "independent").length,
+  }), [adventure]);
   const storageIssue = useTechStore((state) => state.storageIssue);
   const celebrating = useTechStore((state) => state.researchEvent?.id);
   const statuses = useMemo(() => resolveStatuses(progress), [progress]);
@@ -65,16 +75,21 @@ export default function App() {
       <nav className="main-nav" aria-label="页面导航">
         <button type="button" aria-current={view === "tree" ? "page" : undefined} onClick={() => setView("tree")}><Map size={17} />科技树</button>
         <button type="button" aria-current={view === "dashboard" ? "page" : undefined} onClick={() => setView("dashboard")}><ChartNoAxesColumnIncreasing size={17} />文明总览</button>
+        <button type="button" aria-current={view === "adventure" ? "page" : undefined} onClick={() => setView("adventure")}><Swords size={17} />算法远征</button>
       </nav>
       <button type="button" className="save-trigger" onClick={() => setShowSave(true)}><FolderOpen size={17} />学习存档</button>
     </header>
 
     <section className="hero" aria-labelledby="app-title">
       <div className="hero-title">
-        <h1 id="app-title">Java 后端科技树</h1>
-        <p className="hero-summary">{eras.length} 个时代 · {totals.total} 项科技</p>
+        <h1 id="app-title">{view === "adventure" ? "算法远征" : "Java 后端科技树"}</h1>
+        <p className="hero-summary">{view === "adventure" ? `${chapters.length} 个章节 · Hot 100 二周目 · ${problems.length} 道题` : `${eras.length} 个时代 · ${totals.total} 项科技`}</p>
       </div>
-      <div className="hero-progress">
+      {view === "adventure" ? <div className="hero-progress">
+        <div className="hero-progress-top"><span>章节通关进度</span><strong>{Math.round(adventureTotals.completed / chapters.length * 100)}<small>%</small></strong></div>
+        <div className="progress-track"><span className="progress-mastered" style={{ width: `${adventureTotals.completed / chapters.length * 100}%` }} /></div>
+        <div className="hero-progress-legend"><span>{adventureTotals.completed}/{chapters.length} 章通关</span><span>{adventureTotals.independent} 独立 AC</span><span>{adventureTotals.accepted}/{problems.length} 已 AC</span></div>
+      </div> : <div className="hero-progress">
         <div className="hero-progress-top"><span>总体研究进度</span><strong>{totals.percent}<small>%</small></strong></div>
         <ProgressBar {...totals} />
         <div className="hero-progress-legend">
@@ -82,7 +97,7 @@ export default function App() {
           <span><i className="hero-dot understood" />{totals.understood} 已理解</span>
           <span>{totals.completed} / {totals.total}</span>
         </div>
-      </div>
+      </div>}
     </section>
 
     {storageIssue && <div className="storage-notice" role="alert">{storageIssue}</div>}
@@ -104,6 +119,7 @@ export default function App() {
       </div>}
     </div>
     {view === "dashboard" && <Dashboard statuses={statuses} onLocate={locate} />}
+    {view === "adventure" && <AlgorithmAdventure />}
     <ResearchToast onLocate={locate} />
     {showSave && <SaveDialog onClose={() => setShowSave(false)} />}
   </div>;
