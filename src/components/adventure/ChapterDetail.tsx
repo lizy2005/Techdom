@@ -6,9 +6,9 @@ import type { AdventureChapter, AdventureData, ChapterProgress, ProblemKind } fr
 import { ProblemBattle } from "./ProblemBattle";
 import { chapterStatusLabels } from "./ChapterCard";
 
-export function ChapterDetail({ chapter, progress, data, onClose, onSelect, problemId }: {
+export function ChapterDetail({ chapter, progress, data, onClose, onSelect, problemFocus }: {
   chapter: AdventureChapter; progress: ChapterProgress; data: AdventureData;
-  onClose: () => void; onSelect: (id: string) => void; problemId: number | null;
+  onClose: () => void; onSelect: (id: string) => void; problemFocus: { id: number } | null;
 }) {
   const panel = useRef<HTMLElement>(null);
   const [overlay, setOverlay] = useState(() => window.matchMedia("(max-width: 1200px)").matches);
@@ -24,11 +24,11 @@ export function ChapterDetail({ chapter, progress, data, onClose, onSelect, prob
     return () => { if (previous?.isConnected) previous.focus(); };
   }, [chapter.id]);
   useEffect(() => {
-    if (problemId !== null) {
-      const problem = panel.current?.querySelector<HTMLDetailsElement>(`[data-problem="${problemId}"] > details`);
+    if (problemFocus !== null) {
+      const problem = panel.current?.querySelector<HTMLDetailsElement>(`[data-problem="${problemFocus.id}"] > details`);
       if (problem) { problem.open = true; problem.scrollIntoView({ block: "nearest" }); }
     }
-  }, [problemId]);
+  }, [problemFocus]);
   return <>
     <button type="button" className="adventure-scrim" aria-label="关闭章节详情" onClick={onClose} tabIndex={-1} />
     <aside ref={panel} className="adventure-detail" aria-labelledby="chapter-title" tabIndex={-1}
